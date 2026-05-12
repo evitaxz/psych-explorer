@@ -26,21 +26,17 @@ const { useState, useMemo, useEffect, useCallback } = React;
 // ─── constants ────────────────────────────────────────────────────────────────
 
 const FUNNEL_STAGES = [
-  { n: 1, count: 1208, name: 'Universe',
-    rationale: 'Stanford Psychiatry & Behavioral Sciences directory — broadest defensible starting point.' },
-  { n: 2, count: 302, name: 'Active research leads in mental health',
-    rationale: 'Independent researchers with mental-health output in the last 18 months. Drops admin, clinical-only, and inactive profiles.' },
-  { n: 3, count: 116, name: 'Lab leaders aligned to thesis',
-    rationale: 'PIs leading a named Stanford lab or center, touching thesis areas via preventative / digital / AI / behavioral approaches. Cross-checked against a hand-curated list of 94 Major Labs.' },
-  { n: 4, count: 51, name: 'Deep research + four-dimension profiling',
-    rationale: 'Each PI profiled across 26 structured fields and rated L/M/H on four dimensions plus thesis fit.' },
+  { count: 1208, name: 'Stanford P&BS faculty & researchers',
+    rationale: 'Broadest defensible starting point — the full department directory.' },
+  { count: 302, name: 'Active mental-health researchers',
+    rationale: 'Independent PIs with output in the last 18 months. Drops admin, clinical-only, and inactive.' },
+  { count: 116, name: 'Lab leaders aligned to thesis',
+    rationale: 'PIs leading a named lab, touching preventative / digital / AI / behavioral approaches.' },
+  { count: 51, name: 'Deep dossiers + 4-dimension profiling',
+    rationale: '26 structured fields per PI, rated L/M/H on four dimensions plus thesis fit.' },
+  { count: 30, name: 'Prioritized outreach',
+    rationale: 'Passed gate: Medium-or-better on all five dimensions.' },
 ];
-
-const STAGE_5 = {
-  n: 5, name: 'Prioritized outreach',
-  outreach: { count: 30, label: 'Outreach', sub: 'Passed gate: Medium-or-better on all 5 dimensions' },
-  lessons:  { count: 4,  label: 'Translation Lessons', sub: 'Senior commercialized PIs — talked to for path-to-product lessons, not pursuit' },
-};
 
 const RUBRICS = {
   score_translational: {
@@ -214,12 +210,12 @@ function TabBar({ activeTab, onChange, hasNeedHelp }) {
 
 function ThesisBanner() {
   return (
-    <div className="bg-white border-b border-gray-200 px-5 py-3">
-      <div className="max-w-6xl mx-auto flex items-baseline gap-3 flex-wrap">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Thesis</span>
-        <p className="text-xs text-gray-700">
+    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200 px-5 py-4">
+      <div className="max-w-6xl mx-auto flex items-baseline gap-4 flex-wrap">
+        <span className="text-xs font-bold uppercase tracking-widest text-blue-700">Thesis</span>
+        <p className="text-sm text-gray-800 leading-relaxed">
           Preventative mental health · digital biomarkers · AI · behavioral data — across
-          <span className="font-semibold text-[#1e3a5f]"> depression, anxiety, stress, burnout, ADHD</span>.
+          <span className="font-bold text-[#1e3a5f]"> depression, anxiety, stress, burnout, ADHD</span>.
         </p>
       </div>
     </div>
@@ -228,90 +224,59 @@ function ThesisBanner() {
 
 // ─── funnel ──────────────────────────────────────────────────────────────────
 
-function FunnelStage({ stage, widthPct, color }) {
-  return (
-    <div className="flex items-center gap-4" style={{ width: widthPct + '%' }}>
-      <div className={`flex-1 rounded-lg ${color} text-white px-4 py-3 flex items-baseline gap-3 shadow-sm`}>
-        <span className="text-2xl font-black tracking-tight">{stage.count.toLocaleString()}</span>
-        <span className="text-xs font-semibold">{stage.name}</span>
-      </div>
-    </div>
-  );
-}
-
 function FunnelView({ lessonsResearchers }) {
-  // log-scaled widths for stages 1-4
-  const counts = FUNNEL_STAGES.map(s => s.count);
-  const logs = counts.map(c => Math.log10(c));
-  const minLog = Math.log10(34), maxLog = Math.log10(1208);
-  const widthFor = c => 35 + (Math.log10(c) - minLog) / (maxLog - minLog) * 65;
-
-  const stageColors = ['bg-slate-400','bg-slate-500','bg-slate-600','bg-[#1e3a5f]'];
+  const minLog = Math.log10(30), maxLog = Math.log10(1208);
+  const widthPct = c => 12 + (Math.log10(c) - minLog) / (maxLog - minLog) * 88;
 
   return (
-    <div className="bg-gradient-to-b from-gray-50 to-white py-6 px-5 border-b border-gray-200">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-sm font-bold text-gray-800">How we got from 1,208 to 34</h2>
-          <p className="text-[10px] text-gray-400">5-stage screening funnel</p>
+    <div className="bg-white py-10 px-5 border-b border-gray-200">
+      <div className="max-w-5xl mx-auto">
+        {/* Section header */}
+        <div className="mb-7">
+          <h2 className="text-2xl font-bold text-gray-900 leading-tight">How we got from 1,208 to 34</h2>
+          <p className="text-sm text-gray-600 mt-2 leading-relaxed">
+            Five layers of screening narrow the Stanford P&BS directory down to 30 prioritized outreach contacts. Each layer's rationale sits beside it. (+ 4 translation-lessons references handled separately, below.)
+          </p>
         </div>
 
-        <div className="grid grid-cols-12 gap-4">
-          {/* Funnel column */}
-          <div className="col-span-8 flex flex-col items-center gap-2">
-            {FUNNEL_STAGES.map((s, i) => (
-              <div key={s.n} className="w-full flex flex-col items-center">
-                <div className="flex items-center gap-3 w-full" style={{ paddingLeft: (100 - widthFor(s.count))/2 + '%', paddingRight: (100 - widthFor(s.count))/2 + '%' }}>
-                  <div className={`flex-1 rounded-lg ${stageColors[i]} text-white px-4 py-2.5 flex items-baseline gap-3 shadow-sm`}>
-                    <span className="text-xl font-black tracking-tight w-20 text-right">{s.count.toLocaleString()}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-semibold leading-tight">{s.name}</div>
-                    </div>
-                  </div>
+        {/* Funnel rows */}
+        <div className="space-y-3">
+          {FUNNEL_STAGES.map((s, i) => (
+            <div key={i} className="grid grid-cols-12 gap-5 items-center py-1">
+              {/* Count + visual bar */}
+              <div className="col-span-5">
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl font-black text-[#1e3a5f] tabular-nums w-24 text-right leading-none">
+                    {s.count.toLocaleString()}
+                  </span>
+                  <div className="flex-1 h-3.5 rounded-full bg-gradient-to-r from-blue-200 to-[#1e3a5f]"
+                       style={{ width: widthPct(s.count) + '%', minWidth: '30px' }}></div>
                 </div>
-                <p className="text-[10px] text-gray-500 mt-0.5 mb-1 italic max-w-2xl text-center px-2 leading-snug">{s.rationale}</p>
               </div>
-            ))}
-
-            {/* Stage 5 — forked tail */}
-            <div className="w-full flex flex-col items-center mt-1">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">Stage 5 · Prioritized outreach</div>
-              <div className="flex items-stretch justify-center gap-3 w-full px-4">
-                {/* Left fork: 30 outreach */}
-                <div className="flex-1 max-w-xs rounded-lg bg-emerald-600 text-white px-4 py-3 shadow-sm">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black">{STAGE_5.outreach.count}</span>
-                    <span className="text-xs font-bold">📧 {STAGE_5.outreach.label}</span>
-                  </div>
-                  <p className="text-[10px] text-emerald-50 mt-0.5 leading-snug">{STAGE_5.outreach.sub}</p>
-                </div>
-                {/* Right fork: 4 lessons */}
-                <div className="w-44 rounded-lg bg-purple-600 text-white px-4 py-3 shadow-sm">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black">{STAGE_5.lessons.count}</span>
-                    <span className="text-xs font-bold">💡 {STAGE_5.lessons.label}</span>
-                  </div>
-                  <p className="text-[10px] text-purple-50 mt-0.5 leading-snug">{STAGE_5.lessons.sub}</p>
-                </div>
+              {/* Name + rationale */}
+              <div className="col-span-7 border-l-2 border-gray-200 pl-4">
+                <div className="text-base font-bold text-gray-900 leading-tight">{s.name}</div>
+                <div className="text-sm text-gray-600 mt-1 leading-snug">{s.rationale}</div>
               </div>
             </div>
+          ))}
+        </div>
+
+        {/* Translation lessons footnote */}
+        <div className="mt-8 pt-5 border-t border-gray-200">
+          <div className="flex items-baseline gap-2 mb-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-purple-600">+ Translation Lessons (4)</span>
+            <span className="text-xs text-gray-400">— side reference, not part of the funnel</span>
           </div>
-
-          {/* Translation lessons reference panel */}
-          <div className="col-span-4">
-            <div className="bg-white rounded-xl border border-purple-100 p-3 h-full">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-purple-500 mb-2">💡 Translation Lessons (4)</div>
-              <p className="text-[10px] text-gray-500 mb-2 leading-snug italic">Senior PIs with successful translation. Talked to for path-to-product lessons, not investment pursuit.</p>
-              <div className="space-y-2">
-                {lessonsResearchers.map(r => (
-                  <div key={r.id} className="border-l-2 border-purple-200 pl-2">
-                    <div className="text-xs font-bold text-gray-800 leading-tight">{r.name}</div>
-                    <div className="text-[10px] text-purple-700 font-semibold">{r.lesson_info?.spinout}</div>
-                    <div className="text-[10px] text-gray-500 leading-snug">{r.lesson_info?.note}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="text-sm text-gray-600 leading-relaxed">
+            Senior commercialized PIs talked to for path-to-product lessons:{' '}
+            {lessonsResearchers.map((r, i) => (
+              <span key={r.id}>
+                <strong className="text-gray-800">{r.name.split(',')[0]}</strong>
+                <span className="text-purple-600"> ({r.lesson_info?.spinout})</span>
+                {i < lessonsResearchers.length - 1 && <span className="text-gray-300"> · </span>}
+              </span>
+            ))}
           </div>
         </div>
       </div>
@@ -324,12 +289,10 @@ function FunnelView({ lessonsResearchers }) {
 function InsightsBar({ title, subtitle, data, color, max }) {
   const m = max || Math.max(...data.map(d=>d.count), 1);
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-3">
-      <div className="flex items-baseline justify-between mb-2">
-        <div>
-          <div className="text-xs font-bold text-gray-800">{title}</div>
-          <div className="text-[10px] text-gray-400">{subtitle}</div>
-        </div>
+    <div className="bg-gray-50 rounded-xl border border-gray-200 p-4">
+      <div className="mb-3">
+        <div className="text-sm font-bold text-gray-900">{title}</div>
+        <div className="text-[10px] text-gray-500 mt-0.5">{subtitle}</div>
       </div>
       <div className="space-y-1">
         {data.slice(0, 10).map(d => (
@@ -348,15 +311,15 @@ function InsightsBar({ title, subtitle, data, color, max }) {
 
 function InsightsRow() {
   return (
-    <div className="px-5 py-5 bg-gray-50 border-b border-gray-200">
+    <div className="px-5 py-10 bg-white border-b border-gray-200">
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-sm font-bold text-gray-800">Insights across the 51 deeply-researched labs</h2>
-          <p className="text-[10px] text-gray-400">Distribution snapshots</p>
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-gray-900 leading-tight">What the 51 look like in aggregate</h2>
+          <p className="text-sm text-gray-600 mt-2 leading-relaxed">Distribution snapshots across conditions, methods, evidence stage, and innovation mechanism.</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          <InsightsBar title="Conditions addressed"  subtitle="labs targeting each" data={INSIGHTS.conditions}  color="bg-indigo-400" />
-          <InsightsBar title="Methodology landscape" subtitle="labs using each method" data={INSIGHTS.modalities}  color="bg-sky-400" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <InsightsBar title="Conditions"  subtitle="labs targeting each" data={INSIGHTS.conditions}  color="bg-indigo-400" />
+          <InsightsBar title="Methodology" subtitle="labs using each method" data={INSIGHTS.modalities}  color="bg-sky-400" />
           <InsightsBar title="Evidence stage"        subtitle="maturity of work"  data={INSIGHTS.stages}      color="bg-amber-400" />
           <InsightsBar title="Innovation mechanism"  subtitle="type of contribution" data={INSIGHTS.innovations} color="bg-emerald-400" />
         </div>
@@ -368,47 +331,43 @@ function InsightsRow() {
 // ─── rankings by dimension (within the 30) ───────────────────────────────────
 
 function RankingsByDimension({ outreachResearchers, onSelect }) {
-  const dims = COMPOSITE_DIMS;
   return (
-    <div className="px-5 py-5 bg-white border-b border-gray-200">
+    <div className="px-5 py-10 bg-gray-50 border-b border-gray-200">
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-sm font-bold text-gray-800">Top of the 30 — by dimension</h2>
-          <p className="text-[10px] text-gray-400">Labs scoring High on each axis within the gate-pass cohort</p>
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-gray-900 leading-tight">Top of the 30 — by dimension</h2>
+          <p className="text-sm text-gray-600 mt-2 leading-relaxed">
+            Labs scoring <strong className="text-green-700">High</strong> on each axis within the prioritized 30. Click any name for the full profile.
+          </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          {dims.map(key => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {COMPOSITE_DIMS.map(key => {
             const rub = RUBRICS[key];
             const highs = outreachResearchers.filter(r => r[key] === 'High');
-            const mediums = outreachResearchers.filter(r => r[key] === 'Medium');
             return (
-              <div key={key} className="bg-gray-50 rounded-xl p-3 border border-gray-200">
-                <div className="text-xs font-bold text-gray-800 leading-tight">{rub.label}</div>
-                <div className="text-[10px] text-gray-500 mb-2">{rub.question}</div>
-                <div className="space-y-2 text-[10px]">
-                  <div>
-                    <div className="font-bold text-green-700 mb-0.5">H · {highs.length}</div>
-                    <div className="text-[10px] text-gray-500 italic leading-snug mb-1">{rub.H}</div>
-                    <ul className="space-y-0.5">
-                      {highs.map(r => (
-                        <li key={r.id}>
-                          <button onClick={()=>onSelect(r)} className="text-left text-gray-800 hover:text-blue-600 leading-tight">
-                            {r.name.split(',')[0]}
-                          </button>
-                        </li>
-                      ))}
-                      {highs.length === 0 && <li className="text-gray-400 italic">None</li>}
-                    </ul>
-                  </div>
-                  <div className="pt-1 border-t border-gray-200">
-                    <div className="font-bold text-amber-700 mb-0.5">M · {mediums.length}</div>
-                    <div className="text-[10px] text-gray-500 italic leading-snug">{rub.M}</div>
+              <div key={key} className="bg-white rounded-xl p-5 border border-gray-200">
+                <div className="mb-4">
+                  <div className="text-base font-bold text-gray-900 leading-tight">{rub.label}</div>
+                  <div className="flex items-baseline gap-1.5 mt-2.5">
+                    <span className="text-4xl font-black text-green-700 leading-none tabular-nums">{highs.length}</span>
+                    <span className="text-xs text-gray-500">scored High</span>
                   </div>
                 </div>
+                <ul className="space-y-1.5 pt-3 border-t border-gray-100">
+                  {highs.map(r => (
+                    <li key={r.id}>
+                      <button onClick={()=>onSelect(r)} className="text-xs text-gray-800 hover:text-blue-600 hover:underline text-left leading-tight">
+                        {r.name.split(',')[0]}
+                      </button>
+                    </li>
+                  ))}
+                  {highs.length === 0 && <li className="text-xs text-gray-400 italic">None</li>}
+                </ul>
               </div>
             );
           })}
         </div>
+        <p className="text-xs text-gray-400 mt-4">Hover any H/M/L chip on a lab card for the full criteria.</p>
       </div>
     </div>
   );
@@ -602,11 +561,11 @@ function OutreachTable({ outreachResearchers, onSelect, onStatusChange }) {
   }, [outreachResearchers]);
 
   return (
-    <div className="px-5 py-6 bg-gradient-to-b from-white to-gray-50 border-t border-gray-200">
+    <div className="px-5 py-10 bg-gray-50 border-t border-gray-200">
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-sm font-bold text-gray-800">Stage 5 — Prioritized outreach (30)</h2>
-          <p className="text-[10px] text-gray-400">Click status pill to cycle. Saves to your browser.</p>
+        <div className="mb-5">
+          <h2 className="text-2xl font-bold text-gray-900 leading-tight">Outreach pipeline · 30 PIs</h2>
+          <p className="text-sm text-gray-600 mt-1">Click a status pill to cycle: Reach out → Sent → Replied → Need help. Saves to your browser.</p>
         </div>
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
           <table className="w-full text-xs">
@@ -771,14 +730,14 @@ function App() {
       )}
 
       {activeTab === 'labs' && (
-        <section className="px-5 py-6 bg-gray-50">
+        <section className="px-5 py-8 bg-gray-50">
           <div className="max-w-6xl mx-auto">
-            <div className="flex items-baseline justify-between mb-3 flex-wrap gap-2">
+            <div className="flex items-baseline justify-between mb-4 flex-wrap gap-2">
               <div>
-                <h2 className="text-sm font-bold text-gray-800">All 51 deeply-researched labs</h2>
-                <p className="text-[10px] text-gray-400">Click any card for full profile · Outreach cohort sorted first</p>
+                <h2 className="text-2xl font-bold text-gray-900 leading-tight">All 51 labs</h2>
+                <p className="text-sm text-gray-600 mt-1">Click any card for the full profile. Outreach cohort sorted first.</p>
               </div>
-              <p className="text-xs text-gray-500">Showing <strong className="text-gray-800">{sorted.length}</strong> of {RESEARCHERS.length}</p>
+              <p className="text-sm text-gray-500">Showing <strong className="text-gray-900">{sorted.length}</strong> of {RESEARCHERS.length}</p>
             </div>
             <div className="mb-4">
               <FilterPills filters={filters} setFilter={setFilter} opts={filterOpts} />
