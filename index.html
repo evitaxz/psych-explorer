@@ -361,9 +361,9 @@ const ARCHETYPE_META = {
   score_incubation: {
     name: 'Incubation-leaning',
     read: 'Open to early engagement',
-    accent: 'border-amber-300 bg-amber-50',
-    accentText: 'text-amber-700',
-    accentBar: 'border-amber-500 bg-amber-100',
+    accent: 'border-orange-300 bg-orange-50',
+    accentText: 'text-orange-700',
+    accentBar: 'border-orange-500 bg-orange-100',
   },
   baseline: {
     name: 'Baseline',
@@ -505,33 +505,103 @@ function FilterPills({ filters, setFilter, opts }) {
 
 // ─── researcher card ──────────────────────────────────────────────────────────
 
+// Compute card-level archetype (used by ResearcherCard + grid sort)
+function getCardArchetype(r) {
+  if (r.track !== 'outreach') {
+    return { name: 'Not yet prioritized', stripe: 'bg-gray-200', text: 'text-gray-500', rank: 100 };
+  }
+  const highs = COMPOSITE_DIMS.filter(k => r[k] === 'High').length;
+  if (highs === COMPOSITE_DIMS.length) {
+    return { name: 'Standout · all four High', stripe: 'bg-gradient-to-r from-amber-300 to-yellow-400', text: 'text-amber-800', rank: 0 };
+  }
+  const archMap = {
+    score_translational:  { name: 'Translation-leaning', stripe: 'bg-emerald-400', text: 'text-emerald-700', rank: 1 },
+    score_innovativeness: { name: 'Innovation-leaning',  stripe: 'bg-violet-400',  text: 'text-violet-700',  rank: 2 },
+    score_evidence:       { name: 'Evidence-leaning',    stripe: 'bg-sky-400',     text: 'text-sky-700',     rank: 3 },
+    score_incubation:     { name: 'Incubation-leaning',  stripe: 'bg-orange-400',  text: 'text-orange-700',  rank: 4 },
+  };
+  for (const dim of ARCHETYPE_PRECEDENCE) {
+    if (r[dim] === 'High') return archMap[dim];
+  }
+  return { name: 'Baseline · gate-pass min.', stripe: 'bg-gray-300', text: 'text-gray-600', rank: 5 };
+}
+
+// First-sentence hook (or ~140 char snippet) of the translational signal
+function getCardHook(r) {
+  const text = (r.translational_opportunities || r.research_focus || '').trim();
+  if (!text) return '';
+  if (text.length <= 140) return text;
+  const truncated = text.slice(0, 140);
+  const lastPeriod = truncated.lastIndexOf('. ');
+  if (lastPeriod > 70) return truncated.slice(0, lastPeriod + 1);
+  return truncated + '…';
+}
+
 function ResearcherCard({ r, onSelect, activeCondition, onConditionClick }) {
-  const summary = (r.translational_opportunities || r.research_focus || '').slice(0, 180);
+  const arch = getCardArchetype(r);
+  const hook = getCardHook(r);
+  const highs = COMPOSITE_DIMS.filter(k => r[k] === 'High').length;
+
   return (
     <div onClick={()=>onSelect(r)}
-      className="bg-white rounded-xl border border-gray-200 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer p-4 flex flex-col">
-      <div className="flex items-start justify-between gap-2 mb-1">
-        <h3 className="font-bold text-gray-900 text-sm leading-tight flex-1">{r.name}</h3>
-        <OutreachBadge track={r.track} />
-      </div>
-      <p className="text-[11px] text-gray-500 leading-tight line-clamp-2 mb-2">{r.title}</p>
+      className="bg-white rounded-xl border border-gray-200 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer flex flex-col overflow-hidden">
+      {/* Archetype top stripe */}
+      <div className={`h-1.5 ${arch.stripe}`}></div>
 
-      <div className="flex flex-wrap gap-1 mb-2">
-        {r.conditions_tags?.slice(0,4).map(t => (
-          <CondTag key={t} tag={t} active={activeCondition===t} onClick={e=>{e.stopPropagation(); onConditionClick(t);}} />
-        ))}
-        {r.conditions_tags?.length > 4 && <span className="text-[10px] text-gray-400 self-center">+{r.conditions_tags.length-4}</span>}
-      </div>
+      <div className="p-4 flex flex-col flex-1">
+        {/* Name + outreach status */}
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <h3 className="font-bold text-gray-900 text-base leading-tight flex-1">{r.name.split(',')[0]}</h3>
+          <OutreachBadge track={r.track} />
+        </div>
 
-      <div className="flex flex-wrap gap-1 mb-2">
-        {SCORE_DIMS_ORDER.map(k => <ChipHML key={k} dimKey={k} value={r[k]} />)}
-      </div>
+        {/* Title + lab (combined on one line block) */}
+        <p className="text-[11px] text-gray-500 leading-snug mb-3 line-clamp-2">
+          {r.title}
+          {r.lab_or_center && (
+            <>
+              {' '}<span className="italic text-indigo-600">· {r.lab_or_center}</span>
+            </>
+          )}
+        </p>
 
-      {r.lab_or_center && <p className="text-[11px] italic text-indigo-600 truncate mb-1">{r.lab_or_center}</p>}
+        {/* Conditions */}
+        {r.conditions_tags?.length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-3">
+            {r.conditions_tags.slice(0,4).map(t => (
+              <CondTag key={t} tag={t} active={activeCondition===t} onClick={e=>{e.stopPropagation(); onConditionClick(t);}} />
+            ))}
+            {r.conditions_tags.length > 4 && <span className="text-[10px] text-gray-400 self-center">+{r.conditions_tags.length-4}</span>}
+          </div>
+        )}
 
-      <div className="mt-1 p-2 bg-blue-50 rounded-lg border border-blue-100 flex-1">
-        <p className="text-[10px] text-blue-500 font-semibold uppercase tracking-wide mb-0.5">Translational signal</p>
-        <p className="text-[11px] text-blue-800 leading-snug line-clamp-3">{summary}</p>
+        {/* Hook — italic quote, the elevator pitch */}
+        {hook && (
+          <div className="bg-gray-50 border-l-2 border-gray-300 rounded-r-lg px-3 py-2 mb-3 flex-1">
+            <p className="text-xs text-gray-700 leading-relaxed italic line-clamp-4">"{hook}"</p>
+          </div>
+        )}
+
+        {/* Footer: archetype label + 4-dim dots + High count */}
+        <div className="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-gray-100">
+          <span className={`text-[10px] font-bold uppercase tracking-wider ${arch.text} truncate`}>
+            {arch.name}
+          </span>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex gap-1">
+              {COMPOSITE_DIMS.map(dim => {
+                const v = r[dim];
+                const color = v === 'High' ? 'bg-green-500' : v === 'Medium' ? 'bg-amber-400' : v === 'Low' ? 'bg-red-300' : 'bg-gray-200';
+                return (
+                  <Tooltip key={dim} text={`${RUBRICS[dim].chipLabel}: ${v || 'N/A'}`}>
+                    <div className={`w-2 h-2 rounded-full ${color}`} />
+                  </Tooltip>
+                );
+              })}
+            </div>
+            <span className="text-[10px] text-gray-400 tabular-nums">{highs}/4</span>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -778,10 +848,9 @@ function App() {
   }), [search, filters]);
 
   const sorted = useMemo(() => {
-    const order = { outreach: 0, lessons: 1 };
     return [...filtered].sort((a,b) => {
-      const ra = a.track ? order[a.track] : 2;
-      const rb = b.track ? order[b.track] : 2;
+      const ra = getCardArchetype(a).rank;
+      const rb = getCardArchetype(b).rank;
       if (ra !== rb) return ra - rb;
       return a.name.localeCompare(b.name);
     });
