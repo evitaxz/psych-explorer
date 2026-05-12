@@ -170,11 +170,6 @@ function OutreachBadge({ track }) {
       <span>📧</span> Outreach
     </span>
   );
-  if (track === 'lessons') return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-      <span>💡</span> Translation Lessons
-    </span>
-  );
   return null;
 }
 
@@ -405,7 +400,7 @@ function FilterPills({ filters, setFilter, opts }) {
       <Pill label="Modality"       fkey="modality"   options={opts.modalities} />
       <Pill label="Innovation"     fkey="innovation" options={opts.innovations} />
       <Pill label="Evidence stage" fkey="stage"      options={opts.stages} />
-      <Pill label="Cohort"         fkey="cohort"     options={[{label:'Outreach (30)', count:30}, {label:'Translation Lessons (4)', count:4}, {label:'Other (17)', count:17}]} />
+      <Pill label="Cohort"         fkey="cohort"     options={[{label:'Outreach (30)', count:30}, {label:'Not yet prioritized (21)', count:21}]} />
       {has && (
         <button onClick={()=>Object.keys(filters).forEach(k=>setFilter(k,''))} className="text-xs text-blue-500 hover:text-blue-700 underline ml-1">
           Clear
@@ -672,9 +667,8 @@ function App() {
     if (modality   && !r.modalities_tags?.includes(modality))   return false;
     if (innovation && !r.innovation_tags?.includes(innovation)) return false;
     if (stage      && r.evidence_stage !== stage)               return false;
-    if (cohort === 'Outreach (30)'             && r.track !== 'outreach') return false;
-    if (cohort === 'Translation Lessons (4)'   && r.track !== 'lessons')  return false;
-    if (cohort === 'Other (17)'                && r.track) return false;
+    if (cohort === 'Outreach (30)'              && r.track !== 'outreach') return false;
+    if (cohort === 'Not yet prioritized (21)'   && r.track === 'outreach') return false;
     if (search) {
       const q = search.toLowerCase();
       return (
@@ -774,7 +768,7 @@ function App() {
       )}
 
       <footer className="px-5 py-4 text-center text-[10px] text-gray-400 bg-white border-t border-gray-200">
-        Stanford Psychiatry Translational Research Explorer · {RESEARCHERS.length} labs profiled · 30 outreach + 4 translation lessons
+        Stanford Psychiatry Translational Research Explorer · {RESEARCHERS.length} labs profiled · 30 prioritized outreach
       </footer>
 
       {selected && <DetailDrawer r={selected} onClose={()=>setSelected(null)} />}
