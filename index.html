@@ -26,7 +26,7 @@ const { useState, useMemo, useEffect, useCallback } = React;
 // ─── constants ────────────────────────────────────────────────────────────────
 
 const FUNNEL_STAGES = [
-  { count: 1208, name: 'All Stanford P&BS faculty & researchers',
+  { count: 1208, name: 'All Stanford Psychiatry & Behavioral Sciences faculty and researchers',
     note: 'Starting universe — no filter applied yet.' },
   { count: 302, name: 'Active mental-health researchers',
     criterion: 'Independent PIs working in mental health, with output in the last 18 months.',
@@ -45,7 +45,7 @@ const FUNNEL_STAGES = [
 const RUBRICS = {
   score_translational: {
     label: 'Translational Readiness',
-    short: 'TR',
+    chipLabel: 'Translation',
     question: 'How close is the work to applied deployment?',
     H: 'Active clinical trials, deployed tools in field use, or live industry/clinical partnerships',
     M: 'Clear translational pathway with prototypes, pilots, or early-stage deployments underway',
@@ -53,7 +53,7 @@ const RUBRICS = {
   },
   score_evidence: {
     label: 'Evidence Stage',
-    short: 'ES',
+    chipLabel: 'Evidence',
     question: 'How mature is the validation behind the work?',
     H: 'Peer-reviewed RCTs, large field deployments with outcomes data, or published efficacy studies',
     M: 'Early pilot data, validation studies, or proof-of-concept publications',
@@ -61,7 +61,7 @@ const RUBRICS = {
   },
   score_innovativeness: {
     label: 'Innovativeness',
-    short: 'Inn',
+    chipLabel: 'Innovation',
     question: 'How novel is the method, model, or framing?',
     H: 'Genuinely novel approach (e.g., transformer-based fMRI, biotype-driven precision psychiatry)',
     M: 'Meaningful application of existing methods to new problems or populations',
@@ -69,7 +69,7 @@ const RUBRICS = {
   },
   score_incubation: {
     label: 'Incubation Availability',
-    short: 'IA',
+    chipLabel: 'Incubation',
     question: 'Is the work available to be incubated, or already commercialized?',
     H: 'No existing spinout on this work; PI open to early-stage program engagement',
     M: 'Some commercial activity (advisory, council seats) but core IP not yet spun out',
@@ -77,7 +77,7 @@ const RUBRICS = {
   },
   score_thesis_fit: {
     label: 'Personal Thesis Fit',
-    short: 'PTF',
+    chipLabel: 'Thesis Fit',
     question: 'Alignment with the thesis (sort signal, not a gate).',
     H: 'Direct overlap with thesis areas (depression / anxiety / stress / burnout / ADHD) via preventative / digital biomarker / AI / behavioral data lens',
     M: 'Partial overlap on condition OR approach',
@@ -146,9 +146,9 @@ function ChipHML({ dimKey, value }) {
   const tip = rub.label + ': ' + rub.question + '\n\n' + (value ? (value+' = '+rub[value]) : 'Not rated');
   return (
     <Tooltip text={tip}>
-      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${SCORE_BADGE[value]||SCORE_BADGE['']}`}>
-        <span className="font-bold">{rub.short}</span>
-        <span>{value ? value[0] : '–'}</span>
+      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border ${SCORE_BADGE[value]||SCORE_BADGE['']}`}>
+        <span>{rub.chipLabel}</span>
+        <span className="font-bold">{value || '–'}</span>
       </span>
     </Tooltip>
   );
@@ -332,44 +332,137 @@ function InsightsRow() {
 
 // ─── rankings by dimension (within the 30) ───────────────────────────────────
 
-function RankingsByDimension({ outreachResearchers, onSelect }) {
+// Strategic profile: Standouts (H on all 4 composite dims) + mutually-exclusive archetypes
+// Precedence for archetype assignment: Translation → Innovation → Evidence → Incubation → Baseline
+const ARCHETYPE_PRECEDENCE = ['score_translational', 'score_innovativeness', 'score_evidence', 'score_incubation'];
+
+const ARCHETYPE_META = {
+  score_translational: {
+    name: 'Translation-leaning',
+    read: 'Near-term commercializability',
+    accent: 'border-emerald-300 bg-emerald-50',
+    accentText: 'text-emerald-700',
+    accentBar: 'border-emerald-500 bg-emerald-100',
+  },
+  score_innovativeness: {
+    name: 'Innovation-leaning',
+    read: 'Novel methods or framing — upside',
+    accent: 'border-violet-300 bg-violet-50',
+    accentText: 'text-violet-700',
+    accentBar: 'border-violet-500 bg-violet-100',
+  },
+  score_evidence: {
+    name: 'Evidence-leaning',
+    read: 'Already-validated work',
+    accent: 'border-sky-300 bg-sky-50',
+    accentText: 'text-sky-700',
+    accentBar: 'border-sky-500 bg-sky-100',
+  },
+  score_incubation: {
+    name: 'Incubation-leaning',
+    read: 'Open to early engagement',
+    accent: 'border-amber-300 bg-amber-50',
+    accentText: 'text-amber-700',
+    accentBar: 'border-amber-500 bg-amber-100',
+  },
+  baseline: {
+    name: 'Baseline',
+    read: 'Gate-pass minimum (all Medium)',
+    accent: 'border-gray-300 bg-gray-50',
+    accentText: 'text-gray-700',
+    accentBar: 'border-gray-400 bg-gray-100',
+  },
+};
+
+function StrategicProfile({ outreachResearchers, onSelect }) {
+  const groups = useMemo(() => {
+    const standouts = [];
+    const byArchetype = { score_translational: [], score_innovativeness: [], score_evidence: [], score_incubation: [], baseline: [] };
+    outreachResearchers.forEach(r => {
+      const highCount = COMPOSITE_DIMS.filter(k => r[k] === 'High').length;
+      if (highCount === COMPOSITE_DIMS.length) {
+        standouts.push(r);
+        return;
+      }
+      // Find first dim in precedence where this PI is H
+      const dim = ARCHETYPE_PRECEDENCE.find(k => r[k] === 'High');
+      if (dim) byArchetype[dim].push(r);
+      else byArchetype.baseline.push(r);
+    });
+    return { standouts, byArchetype };
+  }, [outreachResearchers]);
+
   return (
     <div className="px-5 py-10 bg-gray-50 border-b border-gray-200">
       <div className="max-w-6xl mx-auto">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 leading-tight">Top of the 30 — by dimension</h2>
+          <h2 className="text-2xl font-bold text-gray-900 leading-tight">Where the 30 sit — strategic profile</h2>
           <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-            Labs scoring <strong className="text-green-700">High</strong> on each axis within the prioritized 30. Click any name for the full profile.
+            Each of the 30 cleared the gate (Medium-or-better on all four dimensions). Below, the <strong>Standouts</strong> are High on all four; everyone else is grouped by the dimension they're strongest on, in order of investor priority.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {COMPOSITE_DIMS.map(key => {
-            const rub = RUBRICS[key];
-            const highs = outreachResearchers.filter(r => r[key] === 'High');
+
+        {/* Standouts hero card */}
+        <div className="mb-5 rounded-2xl bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-300 p-5 shadow-sm">
+          <div className="flex items-baseline justify-between flex-wrap gap-3 mb-3">
+            <div>
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl font-black text-amber-700 tabular-nums leading-none">{groups.standouts.length}</span>
+                <span className="text-lg font-bold text-gray-900">Standouts</span>
+                <span className="text-xs text-amber-700 bg-amber-200 border border-amber-300 rounded-full px-2 py-0.5 font-bold uppercase tracking-wider">all four High</span>
+              </div>
+              <p className="text-sm text-gray-700 mt-1">The priority within the priority — High on Translational Readiness, Innovativeness, Evidence Stage, and Incubation Availability.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-3 border-t border-amber-200">
+            {groups.standouts.length === 0 && <span className="text-xs text-amber-600 italic">No PIs scored High on all four dimensions.</span>}
+            {groups.standouts.map(r => (
+              <button key={r.id} onClick={()=>onSelect(r)}
+                className="text-sm font-bold text-amber-900 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg px-3 py-1.5 transition-all">
+                {r.name.split(',')[0]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Archetype cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+          {[...ARCHETYPE_PRECEDENCE, 'baseline'].map(key => {
+            const meta = ARCHETYPE_META[key];
+            const list = groups.byArchetype[key];
+            const rub = key !== 'baseline' ? RUBRICS[key] : null;
             return (
-              <div key={key} className="bg-white rounded-xl p-5 border border-gray-200">
-                <div className="mb-4">
-                  <div className="text-base font-bold text-gray-900 leading-tight">{rub.label}</div>
-                  <div className="flex items-baseline gap-1.5 mt-2.5">
-                    <span className="text-4xl font-black text-green-700 leading-none tabular-nums">{highs.length}</span>
-                    <span className="text-xs text-gray-500">scored High</span>
-                  </div>
+              <div key={key} className={`rounded-xl border-2 ${meta.accent} p-4`}>
+                <div className="mb-2">
+                  <div className={`text-base font-bold ${meta.accentText} leading-tight`}>{meta.name}</div>
+                  <div className="text-[11px] text-gray-600 mt-0.5">{meta.read}</div>
                 </div>
-                <ul className="space-y-1.5 pt-3 border-t border-gray-100">
-                  {highs.map(r => (
+                {rub && (
+                  <div className={`mb-3 px-2.5 py-1.5 rounded border-l-4 ${meta.accentBar}`}>
+                    <div className={`text-[9px] font-bold uppercase tracking-widest ${meta.accentText}`}>High =</div>
+                    <div className="text-[11px] text-gray-800 mt-0.5 leading-snug">{rub.H}</div>
+                  </div>
+                )}
+                <div className="flex items-baseline gap-1.5 mb-2">
+                  <span className={`text-2xl font-black ${meta.accentText} tabular-nums leading-none`}>{list.length}</span>
+                  <span className="text-[10px] text-gray-500">PI{list.length !== 1 ? 's' : ''}</span>
+                </div>
+                <ul className="space-y-1 pt-2 border-t border-gray-200">
+                  {list.map(r => (
                     <li key={r.id}>
                       <button onClick={()=>onSelect(r)} className="text-xs text-gray-800 hover:text-blue-600 hover:underline text-left leading-tight">
                         {r.name.split(',')[0]}
                       </button>
                     </li>
                   ))}
-                  {highs.length === 0 && <li className="text-xs text-gray-400 italic">None</li>}
+                  {list.length === 0 && <li className="text-[11px] text-gray-400 italic">None</li>}
                 </ul>
               </div>
             );
           })}
         </div>
-        <p className="text-xs text-gray-400 mt-4">Hover any H/M/L chip on a lab card for the full criteria.</p>
+
+        <p className="text-xs text-gray-400 mt-4">Assignment rule: PIs with multiple Highs land in their highest-priority bucket (Translation → Innovation → Evidence → Incubation). Each PI appears exactly once.</p>
       </div>
     </div>
   );
@@ -726,7 +819,7 @@ function App() {
         <>
           <FunnelView />
           <InsightsRow />
-          <RankingsByDimension outreachResearchers={outreachResearchers} onSelect={setSelected} />
+          <StrategicProfile outreachResearchers={outreachResearchers} onSelect={setSelected} />
         </>
       )}
 
