@@ -178,6 +178,38 @@ function OutreachBadge({ track }) {
   return null;
 }
 
+// ─── tab bar ──────────────────────────────────────────────────────────────────
+
+function TabBar({ activeTab, onChange, hasNeedHelp }) {
+  const tabs = [
+    { key: 'overview', label: 'How we got here' },
+    { key: 'labs',     label: 'Explore the 51' },
+    { key: 'outreach', label: 'Outreach pipeline', signal: hasNeedHelp },
+  ];
+  return (
+    <div className="bg-white border-b border-gray-200 px-5">
+      <div className="max-w-6xl mx-auto flex items-center gap-2 py-2">
+        {tabs.map(t => {
+          const active = activeTab === t.key;
+          return (
+            <button key={t.key} onClick={()=>onChange(t.key)}
+              className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+                active
+                  ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] shadow-sm'
+                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400 hover:text-gray-800'
+              }`}>
+              {t.label}
+              {t.signal && (
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white animate-pulse" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ─── thesis banner ────────────────────────────────────────────────────────────
 
 function ThesisBanner() {
@@ -555,15 +587,14 @@ function DetailDrawer({ r, onClose }) {
 
 // ─── outreach table ───────────────────────────────────────────────────────────
 
-function OutreachTable({ outreachResearchers, onSelect }) {
-  const [tick, setTick] = useState(0);
+function OutreachTable({ outreachResearchers, onSelect, onStatusChange }) {
   function getStatus(r){ return localStorage.getItem('outreach_'+(r.email||r.id)) || 'reach'; }
   function cycle(r){
     const cur = getStatus(r);
     const i = STATUSES.findIndex(s=>s.key===cur);
     const next = STATUSES[(i+1) % STATUSES.length].key;
     localStorage.setItem('outreach_'+(r.email||r.id), next);
-    setTick(t=>t+1);
+    onStatusChange();
   }
 
   const rows = useMemo(() => {
@@ -617,13 +648,38 @@ function OutreachTable({ outreachResearchers, onSelect }) {
 // ─── app ──────────────────────────────────────────────────────────────────────
 
 function App() {
+  const VALID_TABS = ['overview','labs','outreach'];
+  const [activeTab, setActiveTabRaw] = useState(() => {
+    const h = (window.location.hash || '').slice(1);
+    return VALID_TABS.includes(h) ? h : 'overview';
+  });
+  const setActiveTab = useCallback(t => {
+    setActiveTabRaw(t);
+    if (window.location.hash.slice(1) !== t) window.location.hash = t;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+  useEffect(() => {
+    function onHash() {
+      const h = (window.location.hash || '').slice(1);
+      if (VALID_TABS.includes(h)) setActiveTabRaw(h);
+    }
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   const [search,   setSearch]   = useState('');
   const [filters,  setFilters]  = useState({ condition:'', population:'', modality:'', innovation:'', stage:'', cohort:'' });
   const [selected, setSelected] = useState(null);
+  const [outreachTick, setOutreachTick] = useState(0);
   const setFilter = useCallback((k,v) => setFilters(prev => ({ ...prev, [k]: v })), []);
+  const bumpOutreach = useCallback(() => setOutreachTick(t => t+1), []);
 
   const outreachResearchers = useMemo(() => RESEARCHERS.filter(r => r.track === 'outreach'), []);
   const lessonsResearchers  = useMemo(() => RESEARCHERS.filter(r => r.track === 'lessons'),  []);
+
+  const hasNeedHelp = useMemo(() => {
+    return outreachResearchers.some(r => localStorage.getItem('outreach_'+(r.email||r.id)) === 'help');
+  }, [outreachResearchers, outreachTick]);
 
   // build filter option counts
   const filterOpts = useMemo(() => {
@@ -680,8 +736,9 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
+      <div className="sticky top-0 z-30 shadow-md">
       {/* header */}
-      <header className="bg-[#1e3a5f] text-white px-5 py-3 flex items-center gap-4 sticky top-0 z-30 shadow-md">
+      <header className="bg-[#1e3a5f] text-white px-5 py-3 flex items-center gap-4">
         <div className="flex-shrink-0">
           <h1 className="text-base font-black tracking-tight leading-tight">Stanford Psychiatry</h1>
           <p className="text-[10px] text-blue-300 font-medium">Translational Research Explorer</p>
@@ -701,44 +758,54 @@ function App() {
         </div>
       </header>
 
+      <TabBar activeTab={activeTab} onChange={setActiveTab} hasNeedHelp={hasNeedHelp} />
+      </div>
       <ThesisBanner />
-      <FunnelView lessonsResearchers={lessonsResearchers} />
-      <InsightsRow />
-      <RankingsByDimension outreachResearchers={outreachResearchers} onSelect={setSelected} />
 
-      {/* lab grid section */}
-      <section className="px-5 py-6 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex items-baseline justify-between mb-3 flex-wrap gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-gray-800">All 51 deeply-researched labs</h2>
-              <p className="text-[10px] text-gray-400">Click any card for full profile · Outreach cohort sorted first</p>
-            </div>
-            <p className="text-xs text-gray-500">Showing <strong className="text-gray-800">{sorted.length}</strong> of {RESEARCHERS.length}</p>
-          </div>
-          <div className="mb-4">
-            <FilterPills filters={filters} setFilter={setFilter} opts={filterOpts} />
-          </div>
-          {sorted.length === 0 ? (
-            <div className="text-center text-gray-400 py-12">
-              <p className="text-4xl mb-2">🔍</p>
-              <p>No researchers match your filters.</p>
-              <button onClick={()=>{setSearch(''); Object.keys(filters).forEach(k=>setFilter(k,''));}} className="text-sm text-blue-500 hover:underline mt-2">Clear all</button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {sorted.map(r => (
-                <ResearcherCard key={r.id} r={r}
-                  onSelect={setSelected}
-                  activeCondition={filters.condition}
-                  onConditionClick={tag => setFilter('condition', filters.condition===tag ? '' : tag)} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+      {activeTab === 'overview' && (
+        <>
+          <FunnelView lessonsResearchers={lessonsResearchers} />
+          <InsightsRow />
+          <RankingsByDimension outreachResearchers={outreachResearchers} onSelect={setSelected} />
+        </>
+      )}
 
-      <OutreachTable outreachResearchers={outreachResearchers} onSelect={setSelected} />
+      {activeTab === 'labs' && (
+        <section className="px-5 py-6 bg-gray-50">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex items-baseline justify-between mb-3 flex-wrap gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-gray-800">All 51 deeply-researched labs</h2>
+                <p className="text-[10px] text-gray-400">Click any card for full profile · Outreach cohort sorted first</p>
+              </div>
+              <p className="text-xs text-gray-500">Showing <strong className="text-gray-800">{sorted.length}</strong> of {RESEARCHERS.length}</p>
+            </div>
+            <div className="mb-4">
+              <FilterPills filters={filters} setFilter={setFilter} opts={filterOpts} />
+            </div>
+            {sorted.length === 0 ? (
+              <div className="text-center text-gray-400 py-12">
+                <p className="text-4xl mb-2">🔍</p>
+                <p>No researchers match your filters.</p>
+                <button onClick={()=>{setSearch(''); Object.keys(filters).forEach(k=>setFilter(k,''));}} className="text-sm text-blue-500 hover:underline mt-2">Clear all</button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {sorted.map(r => (
+                  <ResearcherCard key={r.id} r={r}
+                    onSelect={setSelected}
+                    activeCondition={filters.condition}
+                    onConditionClick={tag => setFilter('condition', filters.condition===tag ? '' : tag)} />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'outreach' && (
+        <OutreachTable outreachResearchers={outreachResearchers} onSelect={setSelected} onStatusChange={bumpOutreach} />
+      )}
 
       <footer className="px-5 py-4 text-center text-[10px] text-gray-400 bg-white border-t border-gray-200">
         Stanford Psychiatry Translational Research Explorer · {RESEARCHERS.length} labs profiled · 30 outreach + 4 translation lessons
