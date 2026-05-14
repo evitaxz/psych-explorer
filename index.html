@@ -452,7 +452,7 @@ function StrategicProfile({ outreachResearchers, onSelect }) {
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-gray-900 leading-tight">Where the 30 sit — strategic profile</h2>
           <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-            All 30 cleared the gate (Medium-or-better on all four dimensions). Top banners group those with multiple Highs by tier. Cards beneath show the single-strength specialists, grouped by their dominant axis.
+            All 30 cleared the gate (<strong>Medium-or-better on every dimension</strong>). The banners and cards below count how many of those Medium scores were elevated to <strong className="text-green-700">High</strong>. Everyone's "other" dimensions are still at Medium, not missing.
           </p>
         </div>
 
@@ -460,8 +460,8 @@ function StrategicProfile({ outreachResearchers, onSelect }) {
         <StrengthBanner
           count={groups.standouts.length}
           label="Standouts"
-          tag="all four High"
-          description="The priority within the priority — High on Translational Readiness, Innovativeness, Evidence Stage, and Incubation Availability."
+          tag="4 High · 0 Medium"
+          description="High on all four dimensions — the priority within the priority."
           names={groups.standouts}
           onSelect={onSelect}
           theme={BANNER_THEMES.standout}
@@ -469,8 +469,8 @@ function StrategicProfile({ outreachResearchers, onSelect }) {
         <StrengthBanner
           count={groups.threeHighs.length}
           label="Strong profile"
-          tag="three of four High"
-          description="High on three of four dimensions — one step below Standouts, well-rounded across most axes."
+          tag="3 High · 1 Medium"
+          description="High on three of the four dimensions; the fourth is at Medium. Well-rounded near-Standouts."
           names={groups.threeHighs}
           onSelect={onSelect}
           theme={BANNER_THEMES.threeHigh}
@@ -478,8 +478,8 @@ function StrategicProfile({ outreachResearchers, onSelect }) {
         <StrengthBanner
           count={groups.twoHighs.length}
           label="Notable strength"
-          tag="two of four High"
-          description="High on two dimensions — focused strength with solid floor across the rest."
+          tag="2 High · 2 Medium"
+          description="High on two dimensions; the other two are at Medium. Focused strength with a solid Medium floor."
           names={groups.twoHighs}
           onSelect={onSelect}
           theme={BANNER_THEMES.twoHigh}
@@ -487,8 +487,8 @@ function StrategicProfile({ outreachResearchers, onSelect }) {
 
         {/* Single-strength specialists + baseline */}
         <div className="mt-5 mb-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Single-strength specialists</p>
-          <p className="text-xs text-gray-500">PIs with High on exactly one dimension, grouped by that dimension. Baseline = Medium on all four.</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Single-strength specialists · 1 High · 3 Medium</p>
+          <p className="text-xs text-gray-500">High on exactly one dimension, Medium on the other three — grouped by which dimension is High. Baseline = Medium on all four.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
           {[...ARCHETYPE_PRECEDENCE, 'baseline'].map(key => {
@@ -573,9 +573,9 @@ function getCardArchetype(r) {
     return { name: 'Not yet prioritized', stripe: 'bg-gray-200', text: 'text-gray-500', rank: 100 };
   }
   const highs = COMPOSITE_DIMS.filter(k => r[k] === 'High').length;
-  if (highs === 4) return { name: 'Standout · all four High', stripe: 'bg-gradient-to-r from-amber-300 to-yellow-400', text: 'text-amber-800', rank: 0 };
-  if (highs === 3) return { name: 'Strong · three High',     stripe: 'bg-gradient-to-r from-emerald-400 to-teal-500', text: 'text-teal-700',  rank: 1 };
-  if (highs === 2) return { name: 'Notable · two High',      stripe: 'bg-gradient-to-r from-blue-400 to-indigo-500',  text: 'text-indigo-700', rank: 2 };
+  if (highs === 4) return { name: 'Standout · 4H',  stripe: 'bg-gradient-to-r from-amber-300 to-yellow-400', text: 'text-amber-800', rank: 0 };
+  if (highs === 3) return { name: 'Strong · 3H 1M', stripe: 'bg-gradient-to-r from-emerald-400 to-teal-500', text: 'text-teal-700',  rank: 1 };
+  if (highs === 2) return { name: 'Notable · 2H 2M',stripe: 'bg-gradient-to-r from-blue-400 to-indigo-500',  text: 'text-indigo-700', rank: 2 };
   // 1-High specialists
   const archMap = {
     score_translational:  { name: 'Translation-leaning', stripe: 'bg-emerald-400', text: 'text-emerald-700', rank: 3 },
