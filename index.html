@@ -374,22 +374,76 @@ const ARCHETYPE_META = {
   },
 };
 
+// Banner-style component for multi-High groups (Standouts, 3-Highs, 2-Highs)
+function StrengthBanner({ count, label, tag, description, names, onSelect, theme }) {
+  return (
+    <div className={`mb-3 rounded-2xl ${theme.bg} border-2 ${theme.border} p-5 shadow-sm`}>
+      <div className="flex items-baseline justify-between flex-wrap gap-3 mb-3">
+        <div>
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <span className={`text-4xl font-black ${theme.text} tabular-nums leading-none`}>{count}</span>
+            <span className="text-lg font-bold text-gray-900">{label}</span>
+            <span className={`text-xs ${theme.text} ${theme.chipBg} border ${theme.chipBorder} rounded-full px-2 py-0.5 font-bold uppercase tracking-wider`}>{tag}</span>
+          </div>
+          <p className="text-sm text-gray-700 mt-1">{description}</p>
+        </div>
+      </div>
+      <div className={`flex flex-wrap gap-2 pt-3 border-t ${theme.divider}`}>
+        {names.length === 0 && <span className={`text-xs ${theme.text} italic`}>No PIs in this group.</span>}
+        {names.map(r => (
+          <button key={r.id} onClick={()=>onSelect(r)}
+            className={`text-sm font-bold ${theme.pillText} bg-white ${theme.pillHover} border ${theme.pillBorder} rounded-lg px-3 py-1.5 transition-all`}>
+            {r.name.split(',')[0]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const BANNER_THEMES = {
+  standout: {
+    bg: 'bg-gradient-to-r from-amber-50 to-yellow-50',
+    border: 'border-amber-300', text: 'text-amber-700',
+    chipBg: 'bg-amber-200', chipBorder: 'border-amber-300',
+    pillHover: 'hover:bg-amber-100', pillBorder: 'border-amber-300', pillText: 'text-amber-900',
+    divider: 'border-amber-200',
+  },
+  threeHigh: {
+    bg: 'bg-gradient-to-r from-emerald-50 to-teal-50',
+    border: 'border-teal-400', text: 'text-teal-700',
+    chipBg: 'bg-teal-200', chipBorder: 'border-teal-300',
+    pillHover: 'hover:bg-teal-100', pillBorder: 'border-teal-300', pillText: 'text-teal-900',
+    divider: 'border-teal-200',
+  },
+  twoHigh: {
+    bg: 'bg-gradient-to-r from-blue-50 to-indigo-50',
+    border: 'border-indigo-400', text: 'text-indigo-700',
+    chipBg: 'bg-indigo-200', chipBorder: 'border-indigo-300',
+    pillHover: 'hover:bg-indigo-100', pillBorder: 'border-indigo-300', pillText: 'text-indigo-900',
+    divider: 'border-indigo-200',
+  },
+};
+
 function StrategicProfile({ outreachResearchers, onSelect }) {
   const groups = useMemo(() => {
-    const standouts = [];
+    const standouts = [];   // 4 Highs
+    const threeHighs = [];  // 3 Highs
+    const twoHighs = [];    // 2 Highs
     const byArchetype = { score_translational: [], score_innovativeness: [], score_evidence: [], score_incubation: [], baseline: [] };
     outreachResearchers.forEach(r => {
       const highCount = COMPOSITE_DIMS.filter(k => r[k] === 'High').length;
-      if (highCount === COMPOSITE_DIMS.length) {
-        standouts.push(r);
-        return;
+      if (highCount === 4) standouts.push(r);
+      else if (highCount === 3) threeHighs.push(r);
+      else if (highCount === 2) twoHighs.push(r);
+      else if (highCount === 1) {
+        const dim = ARCHETYPE_PRECEDENCE.find(k => r[k] === 'High');
+        byArchetype[dim].push(r);
+      } else {
+        byArchetype.baseline.push(r);
       }
-      // Find first dim in precedence where this PI is H
-      const dim = ARCHETYPE_PRECEDENCE.find(k => r[k] === 'High');
-      if (dim) byArchetype[dim].push(r);
-      else byArchetype.baseline.push(r);
     });
-    return { standouts, byArchetype };
+    return { standouts, threeHighs, twoHighs, byArchetype };
   }, [outreachResearchers]);
 
   return (
@@ -398,34 +452,44 @@ function StrategicProfile({ outreachResearchers, onSelect }) {
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-gray-900 leading-tight">Where the 30 sit — strategic profile</h2>
           <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-            Each of the 30 cleared the gate (Medium-or-better on all four dimensions). Below, the <strong>Standouts</strong> are High on all four; everyone else is grouped by the dimension they're strongest on, in order of investor priority.
+            All 30 cleared the gate (Medium-or-better on all four dimensions). Top banners group those with multiple Highs by tier. Cards beneath show the single-strength specialists, grouped by their dominant axis.
           </p>
         </div>
 
-        {/* Standouts hero card */}
-        <div className="mb-5 rounded-2xl bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-300 p-5 shadow-sm">
-          <div className="flex items-baseline justify-between flex-wrap gap-3 mb-3">
-            <div>
-              <div className="flex items-baseline gap-3">
-                <span className="text-4xl font-black text-amber-700 tabular-nums leading-none">{groups.standouts.length}</span>
-                <span className="text-lg font-bold text-gray-900">Standouts</span>
-                <span className="text-xs text-amber-700 bg-amber-200 border border-amber-300 rounded-full px-2 py-0.5 font-bold uppercase tracking-wider">all four High</span>
-              </div>
-              <p className="text-sm text-gray-700 mt-1">The priority within the priority — High on Translational Readiness, Innovativeness, Evidence Stage, and Incubation Availability.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 pt-3 border-t border-amber-200">
-            {groups.standouts.length === 0 && <span className="text-xs text-amber-600 italic">No PIs scored High on all four dimensions.</span>}
-            {groups.standouts.map(r => (
-              <button key={r.id} onClick={()=>onSelect(r)}
-                className="text-sm font-bold text-amber-900 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg px-3 py-1.5 transition-all">
-                {r.name.split(',')[0]}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* Multi-High banners */}
+        <StrengthBanner
+          count={groups.standouts.length}
+          label="Standouts"
+          tag="all four High"
+          description="The priority within the priority — High on Translational Readiness, Innovativeness, Evidence Stage, and Incubation Availability."
+          names={groups.standouts}
+          onSelect={onSelect}
+          theme={BANNER_THEMES.standout}
+        />
+        <StrengthBanner
+          count={groups.threeHighs.length}
+          label="Strong profile"
+          tag="three of four High"
+          description="High on three of four dimensions — one step below Standouts, well-rounded across most axes."
+          names={groups.threeHighs}
+          onSelect={onSelect}
+          theme={BANNER_THEMES.threeHigh}
+        />
+        <StrengthBanner
+          count={groups.twoHighs.length}
+          label="Notable strength"
+          tag="two of four High"
+          description="High on two dimensions — focused strength with solid floor across the rest."
+          names={groups.twoHighs}
+          onSelect={onSelect}
+          theme={BANNER_THEMES.twoHigh}
+        />
 
-        {/* Archetype cards */}
+        {/* Single-strength specialists + baseline */}
+        <div className="mt-5 mb-2">
+          <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Single-strength specialists</p>
+          <p className="text-xs text-gray-500">PIs with High on exactly one dimension, grouped by that dimension. Baseline = Medium on all four.</p>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
           {[...ARCHETYPE_PRECEDENCE, 'baseline'].map(key => {
             const meta = ARCHETYPE_META[key];
@@ -461,8 +525,6 @@ function StrategicProfile({ outreachResearchers, onSelect }) {
             );
           })}
         </div>
-
-        <p className="text-xs text-gray-400 mt-4">Assignment rule: PIs with multiple Highs land in their highest-priority bucket (Translation → Innovation → Evidence → Incubation). Each PI appears exactly once.</p>
       </div>
     </div>
   );
@@ -511,19 +573,20 @@ function getCardArchetype(r) {
     return { name: 'Not yet prioritized', stripe: 'bg-gray-200', text: 'text-gray-500', rank: 100 };
   }
   const highs = COMPOSITE_DIMS.filter(k => r[k] === 'High').length;
-  if (highs === COMPOSITE_DIMS.length) {
-    return { name: 'Standout · all four High', stripe: 'bg-gradient-to-r from-amber-300 to-yellow-400', text: 'text-amber-800', rank: 0 };
-  }
+  if (highs === 4) return { name: 'Standout · all four High', stripe: 'bg-gradient-to-r from-amber-300 to-yellow-400', text: 'text-amber-800', rank: 0 };
+  if (highs === 3) return { name: 'Strong · three High',     stripe: 'bg-gradient-to-r from-emerald-400 to-teal-500', text: 'text-teal-700',  rank: 1 };
+  if (highs === 2) return { name: 'Notable · two High',      stripe: 'bg-gradient-to-r from-blue-400 to-indigo-500',  text: 'text-indigo-700', rank: 2 };
+  // 1-High specialists
   const archMap = {
-    score_translational:  { name: 'Translation-leaning', stripe: 'bg-emerald-400', text: 'text-emerald-700', rank: 1 },
-    score_innovativeness: { name: 'Innovation-leaning',  stripe: 'bg-violet-400',  text: 'text-violet-700',  rank: 2 },
-    score_evidence:       { name: 'Evidence-leaning',    stripe: 'bg-sky-400',     text: 'text-sky-700',     rank: 3 },
-    score_incubation:     { name: 'Incubation-leaning',  stripe: 'bg-orange-400',  text: 'text-orange-700',  rank: 4 },
+    score_translational:  { name: 'Translation-leaning', stripe: 'bg-emerald-400', text: 'text-emerald-700', rank: 3 },
+    score_innovativeness: { name: 'Innovation-leaning',  stripe: 'bg-violet-400',  text: 'text-violet-700',  rank: 4 },
+    score_evidence:       { name: 'Evidence-leaning',    stripe: 'bg-sky-400',     text: 'text-sky-700',     rank: 5 },
+    score_incubation:     { name: 'Incubation-leaning',  stripe: 'bg-orange-400',  text: 'text-orange-700',  rank: 6 },
   };
   for (const dim of ARCHETYPE_PRECEDENCE) {
     if (r[dim] === 'High') return archMap[dim];
   }
-  return { name: 'Baseline · gate-pass min.', stripe: 'bg-gray-300', text: 'text-gray-600', rank: 5 };
+  return { name: 'Baseline · gate-pass min.', stripe: 'bg-gray-300', text: 'text-gray-600', rank: 7 };
 }
 
 // First-sentence hook (or ~140 char snippet) of the translational signal
